@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type TaskbarKey = 'home' | 'new' | 'user';
+type SymbolName = React.ComponentProps<typeof SymbolView>['name'];
 
 type BottomTaskbarProps = {
   activeKey?: TaskbarKey;
@@ -12,16 +14,23 @@ type BottomTaskbarProps = {
 
 function TaskbarButton({
   active,
+  iconName,
   label,
   onPress,
 }: {
   active?: boolean;
+  iconName: SymbolName;
   label: string;
   onPress: () => void;
 }) {
   return (
     <Pressable onPress={onPress} style={[styles.sideButton, active ? styles.sideButtonActive : null]}>
-      <View style={[styles.iconDot, active ? styles.iconDotActive : null]} />
+      <SymbolView
+        name={iconName}
+        fallback={<View style={[styles.iconDot, active ? styles.iconDotActive : null]} />}
+        size={18}
+        tintColor={active ? '#496153' : '#8f9b93'}
+      />
       <Text style={[styles.sideLabel, active ? styles.sideLabelActive : null]}>{label}</Text>
     </Pressable>
   );
@@ -36,6 +45,7 @@ export function BottomTaskbar({ activeKey, onHomePress, onUserPress }: BottomTas
       <View style={styles.taskbar}>
         <TaskbarButton
           active={activeKey === 'home'}
+          iconName={{ ios: 'house.fill', android: 'home', web: 'home' }}
           label="Home"
           onPress={onHomePress ?? (() => router.replace('/home'))}
         />
@@ -50,6 +60,7 @@ export function BottomTaskbar({ activeKey, onHomePress, onUserPress }: BottomTas
 
         <TaskbarButton
           active={activeKey === 'user'}
+          iconName={{ ios: 'person.fill', android: 'person', web: 'person' }}
           label="User"
           onPress={onUserPress ?? (() => router.replace('/account'))}
         />

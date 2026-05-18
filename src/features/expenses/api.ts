@@ -39,14 +39,14 @@ export async function listExpenseLedger(tripId: string) {
 
 export async function createExpense(input: {
   tripId: string;
-  payerId: string;
+  payerMemberId: string;
   title: string;
   notes?: string;
   amount: number;
   currency: string;
   paidAt?: string;
   participants: {
-    userId: string;
+    memberId: string;
     shareAmount: number;
   }[];
 }) {
@@ -54,7 +54,7 @@ export async function createExpense(input: {
     .from('expenses')
     .insert({
       trip_id: input.tripId,
-      payer_id: input.payerId,
+      payer_member_id: input.payerMemberId,
       title: input.title,
       notes: input.notes || null,
       amount: input.amount,
@@ -73,7 +73,7 @@ export async function createExpense(input: {
     .insert(
       input.participants.map((participant) => ({
         expense_id: expense.id,
-        user_id: participant.userId,
+        member_id: participant.memberId,
         share_amount: participant.shareAmount,
       })),
     );

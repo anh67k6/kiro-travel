@@ -7,12 +7,19 @@ import { AuthenticatedScreen } from '@/components/authenticated-screen';
 import { PrimaryButton } from '@/components/primary-button';
 import { SectionCard } from '@/components/section-card';
 import { TextField } from '@/components/text-field';
-import { addTripMemberByEmail, getTripMembers } from '@/features/trips/api';
+import {
+  addTripGuestByName,
+  addTripMemberByEmail,
+  getTripMembers,
+} from '@/features/trips/api';
+import { useSession } from '@/features/auth/session-provider';
 
 export default function MembersScreen() {
   const queryClient = useQueryClient();
+  const { session } = useSession();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const [email, setEmail] = useState('');
+  const [guestName, setGuestName] = useState('');
 
   const membersQuery = useQuery({
     queryKey: ['trip-members', tripId],
@@ -26,24 +33,47 @@ export default function MembersScreen() {
       await queryClient.invalidateQueries({ queryKey: ['trip-members', tripId] });
     },
     onError: (error) => {
-      Alert.alert('Không thêm được thành viên', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+      Alert.alert(
+        'Không thêm được thành viên',
+        error instanceof Error ? error.message : 'Vui lòng thử lại.',
+      );
+    },
+  });
+
+  const addGuestMutation = useMutation({
+    mutationFn: () =>
+      addTripGuestByName({
+        addedBy: session!.user.id,
+        tripId,
+        displayName: guestName,
+      }),
+    onSuccess: async () => {
+      setGuestName('');
+      await queryClient.invalidateQueries({ queryKey: ['trip-members', tripId] });
+    },
+    onError: (error) => {
+      Alert.alert(
+        'Không thêm được guest',
+        error instanceof Error ? error.message : 'Vui lòng thử lại.',
+      );
     },
   });
 
   return (
     <AuthenticatedScreen
       title="Members"
-      subtitle="Add teammates manually by account email so everyone stays inside the same private trip space."
+      subtitle="Add real account members by email, or keep a plain-name guest list for people who have not joined the app yet."
     >
       <SectionCard
-        description="Use the exact email your teammate used when registering."
-        eyebrow="Invite"
-        title="Add a member"
+        description="Use the exact email your teammate used when registering in the system."
+        eyebrow="Account member"
+        title="Add by email"
         variant="light"
       >
         <TextField
           autoCapitalize="none"
           autoCorrect={false}
+          hint="Nếu email chưa tồn tại trong hệ thống, hãy dùng phần thêm bằng tên bên dưới."
           keyboardType="email-address"
           label="Email tài khoản"
           onChangeText={setEmail}
@@ -52,7 +82,7 @@ export default function MembersScreen() {
           variant="light"
         />
         <PrimaryButton
-          label="Thêm vào trip"
+          label="Thêm account member"
           loading={addMemberMutation.isPending}
           disabled={!email.trim()}
           onPress={() => addMemberMutation.mutate()}
@@ -60,25 +90,61 @@ export default function MembersScreen() {
       </SectionCard>
 
       <SectionCard
-        description="Everyone who can see shared photos, schedules, and expenses appears here."
+        description="For people who are not on the app yet, keep a lightweight placeholder in the roster by name only."
+        eyebrow="Guest"
+        title="Add by name"
+        variant="light"
+      >
+        <TextField
+          autoCorrect={false}
+          hint="Guest chỉ là placeholder trong roster, chưa có quyền truy cập app."
+          label="Tên thường"
+          onChangeText={setGuestName}
+          placeholder="Linh, Nam, Hương..."
+          value={guestName}
+          variant="light"
+        />
+        <PrimaryButton
+          label="Thêm guest"
+          loading={addGuestMutation.isPending}
+          disabled={!guestName.trim()}
+          onPress={() => addGuestMutation.mutate()}
+          variant="secondary"
+        />
+      </SectionCard>
+
+      <SectionCard
+        description="This roster uses one unified members table, but only account-backed members can access trip data."
         eyebrow="Roster"
-        title="Current members"
+        title="Current people"
         variant="light"
       >
         {membersQuery.data?.length ? (
-          membersQuery.data.map((member) => (
-            <View key={member.user_id} style={styles.memberRow}>
-              <View style={styles.memberInfo}>
-                <Text style={styles.memberName}>{member.profile?.full_name || member.profile?.email || member.user_id}</Text>
-                <Text style={styles.memberEmail}>{member.profile?.email || 'Chưa có email trong profile'}</Text>
+          membersQuery.data.map((member) => {
+            const isGuest = member.role === 'guest' || member.user_id === null;
+            const displayName =
+              member.profile?.full_name || member.profile?.email || member.display_name || 'Unnamed';
+
+            return (
+              <View key={member.id} style={isGuest ? styles.guestRow : styles.memberRow}>
+                <View style={styles.memberInfo}>
+                  <Text style={styles.memberName}>{displayName}</Text>
+                  <Text style={styles.memberEmail}>
+                    {member.profile?.email || (isGuest ? 'Chưa có account trong hệ thống' : 'Chưa có email trong profile')}
+                  </Text>
+                </View>
+                <Text style={isGuest ? styles.guestRole : styles.role}>{member.role}</Text>
               </View>
-              <Text style={styles.role}>{member.role}</Text>
-            </View>
-          ))
+            );
+          })
         ) : (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>{membersQuery.isLoading ? 'Đang tải thành viên...' : 'No member yet'}</Text>
-            <Text style={styles.emptyText}>Sau khi có tài khoản, từng người có thể được thêm vào trip từ đây.</Text>
+            <Text style={styles.emptyTitle}>
+              {membersQuery.isLoading ? 'Đang tải thành viên...' : 'No member yet'}
+            </Text>
+            <Text style={styles.emptyText}>
+              Bạn có thể thêm cả account member lẫn guest placeholder từ đây.
+            </Text>
           </View>
         )}
       </SectionCard>
@@ -91,6 +157,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#f8f8f3',
     borderColor: '#dfe5d8',
+    borderRadius: 20,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: 16,
+  },
+  guestRow: {
+    alignItems: 'center',
+    backgroundColor: '#eef4ec',
+    borderColor: '#d9e2d7',
     borderRadius: 20,
     borderWidth: 1,
     flexDirection: 'row',
@@ -114,6 +191,12 @@ const styles = StyleSheet.create({
   },
   role: {
     color: '#6f9b7d',
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  guestRole: {
+    color: '#8b998f',
     fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',

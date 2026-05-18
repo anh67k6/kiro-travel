@@ -62,7 +62,6 @@ export default function CreateTripScreen() {
           disabled={!name.trim()}
           onPress={() => createTripMutation.mutate()}
         />
-        <PrimaryButton label="Quay lại Home" onPress={() => router.back()} variant="secondary" />
       </SectionCard>
     </AuthenticatedScreen>
   );

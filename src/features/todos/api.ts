@@ -19,14 +19,14 @@ export async function createTodo(input: {
   tripId: string;
   title: string;
   notes?: string;
-  assigneeId?: string;
+  assigneeMemberId?: string;
   dueAt?: string;
 }) {
   const { error } = await getSupabase().from('todos').insert({
     trip_id: input.tripId,
     title: input.title,
     notes: input.notes || null,
-    assignee_id: input.assigneeId || null,
+    assignee_member_id: input.assigneeMemberId || null,
     due_at: input.dueAt || null,
   });
 

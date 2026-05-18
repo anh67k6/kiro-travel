@@ -1,14 +1,14 @@
 import type { ExpenseParticipant } from '@/types/database';
 
 export type ExpenseLedgerItem = {
-  payerId: string;
+  payerMemberId: string;
   amount: number;
-  participants: Pick<ExpenseParticipant, 'user_id' | 'share_amount'>[];
+  participants: Pick<ExpenseParticipant, 'member_id' | 'share_amount'>[];
 };
 
 export type DebtSettlement = {
-  fromUserId: string;
-  toUserId: string;
+  fromMemberId: string;
+  toMemberId: string;
   amount: number;
 };
 
@@ -21,27 +21,27 @@ export function simplifyDebts(expenses: ExpenseLedgerItem[]) {
 
   for (const expense of expenses) {
     balances.set(
-      expense.payerId,
-      roundMoney((balances.get(expense.payerId) ?? 0) + expense.amount),
+      expense.payerMemberId,
+      roundMoney((balances.get(expense.payerMemberId) ?? 0) + expense.amount),
     );
 
     for (const participant of expense.participants) {
       balances.set(
-        participant.user_id,
-        roundMoney((balances.get(participant.user_id) ?? 0) - participant.share_amount),
+        participant.member_id,
+        roundMoney((balances.get(participant.member_id) ?? 0) - participant.share_amount),
       );
     }
   }
 
   const debtors = [...balances.entries()]
     .filter(([, balance]) => balance < -0.009)
-    .map(([userId, balance]) => ({ userId, balance: Math.abs(balance) }))
-    .sort((left, right) => right.balance - left.balance || left.userId.localeCompare(right.userId));
+    .map(([memberId, balance]) => ({ memberId, balance: Math.abs(balance) }))
+    .sort((left, right) => right.balance - left.balance || left.memberId.localeCompare(right.memberId));
 
   const creditors = [...balances.entries()]
     .filter(([, balance]) => balance > 0.009)
-    .map(([userId, balance]) => ({ userId, balance }))
-    .sort((left, right) => right.balance - left.balance || left.userId.localeCompare(right.userId));
+    .map(([memberId, balance]) => ({ memberId, balance }))
+    .sort((left, right) => right.balance - left.balance || left.memberId.localeCompare(right.memberId));
 
   const settlements: DebtSettlement[] = [];
   let debtorIndex = 0;
@@ -54,8 +54,8 @@ export function simplifyDebts(expenses: ExpenseLedgerItem[]) {
 
     if (amount > 0) {
       settlements.push({
-        fromUserId: debtor.userId,
-        toUserId: creditor.userId,
+        fromMemberId: debtor.memberId,
+        toMemberId: creditor.memberId,
         amount,
       });
     }
@@ -75,17 +75,17 @@ export function simplifyDebts(expenses: ExpenseLedgerItem[]) {
   return settlements;
 }
 
-export function splitEvenly(totalAmount: number, userIds: string[]) {
-  if (!userIds.length) {
-    return [] as { userId: string; shareAmount: number }[];
+export function splitEvenly(totalAmount: number, memberIds: string[]) {
+  if (!memberIds.length) {
+    return [] as { memberId: string; shareAmount: number }[];
   }
 
   const totalCents = Math.round(totalAmount * 100);
-  const baseShare = Math.floor(totalCents / userIds.length);
-  const remainder = totalCents % userIds.length;
+  const baseShare = Math.floor(totalCents / memberIds.length);
+  const remainder = totalCents % memberIds.length;
 
-  return userIds.map((userId, index) => ({
-    userId,
+  return memberIds.map((memberId, index) => ({
+    memberId,
     shareAmount: (baseShare + (index < remainder ? 1 : 0)) / 100,
   }));
 }

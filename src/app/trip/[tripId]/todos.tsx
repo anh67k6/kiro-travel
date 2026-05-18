@@ -16,7 +16,7 @@ export default function TodosScreen() {
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [dueAt, setDueAt] = useState('');
-  const [assigneeId, setAssigneeId] = useState<string | undefined>();
+  const [assigneeMemberId, setAssigneeMemberId] = useState<string | undefined>();
 
   const todosQuery = useQuery({
     queryKey: ['todos', tripId],
@@ -35,13 +35,13 @@ export default function TodosScreen() {
         title: title.trim(),
         notes: notes.trim(),
         dueAt: dueAt.trim(),
-        assigneeId,
+        assigneeMemberId,
       }),
     onSuccess: async () => {
       setTitle('');
       setNotes('');
       setDueAt('');
-      setAssigneeId(undefined);
+      setAssigneeMemberId(undefined);
       await queryClient.invalidateQueries({ queryKey: ['todos', tripId] });
     },
     onError: (error) => {
@@ -75,15 +75,15 @@ export default function TodosScreen() {
         <TextField label="Deadline" placeholder="2026-06-01T09:00:00Z" value={dueAt} onChangeText={setDueAt} variant="light" />
         <View style={styles.chipWrap}>
           {membersQuery.data?.map((member) => {
-            const selected = assigneeId === member.user_id;
+            const selected = assigneeMemberId === member.id;
             return (
               <Pressable
-                key={member.user_id}
-                onPress={() => setAssigneeId(selected ? undefined : member.user_id)}
+                key={member.id}
+                onPress={() => setAssigneeMemberId(selected ? undefined : member.id)}
                 style={[styles.chip, selected ? styles.chipSelected : null]}
               >
                 <Text style={[styles.chipLabel, selected ? styles.chipLabelSelected : null]}>
-                  {member.profile?.full_name || member.profile?.email || member.user_id}
+                  {member.profile?.full_name || member.profile?.email || member.display_name || 'Unnamed'}
                 </Text>
               </Pressable>
             );
@@ -105,7 +105,7 @@ export default function TodosScreen() {
       >
         {todosQuery.data?.length ? (
           todosQuery.data.map((todo) => {
-            const assignee = membersQuery.data?.find((member) => member.user_id === todo.assignee_id);
+            const assignee = membersQuery.data?.find((member) => member.id === todo.assignee_member_id);
 
             return (
               <Pressable
@@ -116,7 +116,9 @@ export default function TodosScreen() {
                 <Text style={[styles.todoTitle, todo.is_done ? styles.todoTitleDone : null]}>{todo.title}</Text>
                 {todo.notes ? <Text style={styles.todoMeta}>{todo.notes}</Text> : null}
                 <Text style={styles.todoMeta}>
-                  {assignee ? `Phụ trách: ${assignee.profile?.full_name || assignee.profile?.email}` : 'Chưa phân công'}
+                  {assignee
+                    ? `Phụ trách: ${assignee.profile?.full_name || assignee.profile?.email || assignee.display_name || 'Unnamed'}`
+                    : 'Chưa phân công'}
                 </Text>
                 <Text style={styles.todoMeta}>{todo.due_at || 'Chưa có deadline'}</Text>
               </Pressable>

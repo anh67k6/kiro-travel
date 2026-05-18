@@ -25,8 +25,8 @@ export default function ExpensesScreen() {
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [amount, setAmount] = useState('');
-  const [payerId, setPayerId] = useState<string | undefined>();
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [payerMemberId, setPayerMemberId] = useState<string | undefined>();
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
 
   const tripQuery = useQuery({
     queryKey: ['trip', tripId],
@@ -48,9 +48,9 @@ export default function ExpensesScreen() {
       return;
     }
 
-    setPayerId((current) => current ?? membersQuery.data?.[0]?.user_id);
-    setSelectedUserIds((current) =>
-      current.length ? current : membersQuery.data.map((member) => member.user_id),
+    setPayerMemberId((current) => current ?? membersQuery.data?.[0]?.id);
+    setSelectedMemberIds((current) =>
+      current.length ? current : membersQuery.data.map((member) => member.id),
     );
   }, [membersQuery.data]);
 
@@ -62,22 +62,22 @@ export default function ExpensesScreen() {
         throw new Error('Số tiền phải lớn hơn 0.');
       }
 
-      if (!payerId) {
+      if (!payerMemberId) {
         throw new Error('Chọn người thanh toán.');
       }
 
-      if (!selectedUserIds.length) {
+      if (!selectedMemberIds.length) {
         throw new Error('Chọn ít nhất một người cùng trả.');
       }
 
       return createExpense({
         tripId,
-        payerId,
+        payerMemberId,
         title: title.trim(),
         notes: notes.trim(),
         amount: parsedAmount,
         currency: tripQuery.data?.currency ?? 'VND',
-        participants: splitEvenly(parsedAmount, selectedUserIds),
+        participants: splitEvenly(parsedAmount, selectedMemberIds),
       });
     },
     onSuccess: async () => {
@@ -95,10 +95,10 @@ export default function ExpensesScreen() {
     () =>
       simplifyDebts(
         (expensesQuery.data ?? []).map((expense) => ({
-          payerId: expense.payer_id,
+          payerMemberId: expense.payer_member_id,
           amount: expense.amount,
           participants: expense.participants.map((participant) => ({
-            user_id: participant.user_id,
+            member_id: participant.member_id,
             share_amount: participant.share_amount,
           })),
         })),
@@ -110,8 +110,8 @@ export default function ExpensesScreen() {
     () =>
       new Map(
         (membersQuery.data ?? []).map((member) => [
-          member.user_id,
-          member.profile?.full_name || member.profile?.email || member.user_id,
+          member.id,
+          member.profile?.full_name || member.profile?.email || member.display_name || 'Unnamed',
         ]),
       ),
     [membersQuery.data],
@@ -136,15 +136,15 @@ export default function ExpensesScreen() {
           <Text style={styles.selectorLabel}>Ai thanh toán?</Text>
           <View style={styles.chipWrap}>
             {membersQuery.data?.map((member) => {
-              const selected = payerId === member.user_id;
+              const selected = payerMemberId === member.id;
               return (
                 <Pressable
-                  key={member.user_id}
-                  onPress={() => setPayerId(member.user_id)}
+                  key={member.id}
+                  onPress={() => setPayerMemberId(member.id)}
                   style={[styles.chip, selected ? styles.chipSelected : null]}
                 >
                   <Text style={[styles.chipLabel, selected ? styles.chipLabelSelected : null]}>
-                    {member.profile?.full_name || member.profile?.email || member.user_id}
+                    {member.profile?.full_name || member.profile?.email || member.display_name || 'Unnamed'}
                   </Text>
                 </Pressable>
               );
@@ -156,21 +156,21 @@ export default function ExpensesScreen() {
           <Text style={styles.selectorLabel}>Khoản này chia cho ai?</Text>
           <View style={styles.chipWrap}>
             {membersQuery.data?.map((member) => {
-              const selected = selectedUserIds.includes(member.user_id);
+              const selected = selectedMemberIds.includes(member.id);
               return (
                 <Pressable
-                  key={member.user_id}
+                  key={member.id}
                   onPress={() =>
-                    setSelectedUserIds((current) =>
-                      current.includes(member.user_id)
-                        ? current.filter((userId) => userId !== member.user_id)
-                        : [...current, member.user_id],
+                    setSelectedMemberIds((current) =>
+                      current.includes(member.id)
+                        ? current.filter((memberId) => memberId !== member.id)
+                        : [...current, member.id],
                     )
                   }
                   style={[styles.chip, selected ? styles.chipSelected : null]}
                 >
                   <Text style={[styles.chipLabel, selected ? styles.chipLabelSelected : null]}>
-                    {member.profile?.full_name || member.profile?.email || member.user_id}
+                    {member.profile?.full_name || member.profile?.email || member.display_name || 'Unnamed'}
                   </Text>
                 </Pressable>
               );
@@ -199,10 +199,12 @@ export default function ExpensesScreen() {
                 <Text style={styles.expenseTitle}>{expense.title}</Text>
                 <Text style={styles.expenseAmount}>{formatCurrency(expense.amount, expense.currency)}</Text>
               </View>
-              <Text style={styles.expenseMeta}>Trả bởi: {memberNameById.get(expense.payer_id) || expense.payer_id}</Text>
+              <Text style={styles.expenseMeta}>
+                Trả bởi: {memberNameById.get(expense.payer_member_id) || expense.payer_member_id}
+              </Text>
               <Text style={styles.expenseMeta}>
                 Chia cho: {expense.participants
-                  .map((participant) => memberNameById.get(participant.user_id) || participant.user_id)
+                  .map((participant) => memberNameById.get(participant.member_id) || participant.member_id)
                   .join(', ')}
               </Text>
               {expense.notes ? <Text style={styles.expenseMeta}>{expense.notes}</Text> : null}
@@ -224,9 +226,9 @@ export default function ExpensesScreen() {
       >
         {settlements.length ? (
           settlements.map((settlement) => (
-            <View key={`${settlement.fromUserId}-${settlement.toUserId}`} style={styles.settlementRow}>
+            <View key={`${settlement.fromMemberId}-${settlement.toMemberId}`} style={styles.settlementRow}>
               <Text style={styles.settlementText}>
-                {memberNameById.get(settlement.fromUserId) || settlement.fromUserId} → {memberNameById.get(settlement.toUserId) || settlement.toUserId}
+                {memberNameById.get(settlement.fromMemberId) || settlement.fromMemberId} → {memberNameById.get(settlement.toMemberId) || settlement.toMemberId}
               </Text>
               <Text style={styles.settlementAmount}>
                 {formatCurrency(settlement.amount, tripQuery.data?.currency ?? 'VND')}

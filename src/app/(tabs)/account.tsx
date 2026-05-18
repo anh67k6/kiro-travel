@@ -1,8 +1,8 @@
 import { Redirect } from 'expo-router';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import { AuthenticatedScreen } from '@/components/authenticated-screen';
 import { PrimaryButton } from '@/components/primary-button';
-import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
 import { useSession } from '@/features/auth/session-provider';
 
@@ -14,10 +14,10 @@ export default function AccountScreen() {
   }
 
   return (
-    <Screen
+    <AuthenticatedScreen
       title="Account"
       subtitle="A calm control panel for the session that ties you to your shared travel workspace."
-      variant="light"
+      taskbarActiveKey="user"
     >
       <SectionCard
         description="This account is what your group uses to add you into trips, assign work, and split expenses."
@@ -28,10 +28,6 @@ export default function AccountScreen() {
         <View style={styles.row}>
           <Text style={styles.label}>Email</Text>
           <Text style={styles.value}>{session.user.email}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>User ID</Text>
-          <Text style={styles.value}>{session.user.id}</Text>
         </View>
       </SectionCard>
 
@@ -53,7 +49,7 @@ export default function AccountScreen() {
           variant="secondary"
         />
       </SectionCard>
-    </Screen>
+    </AuthenticatedScreen>
   );
 }
 

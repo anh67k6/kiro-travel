@@ -66,19 +66,28 @@ export type Database = {
       };
       trip_members: {
         Row: {
+          id: string;
           trip_id: string;
-          user_id: string;
-          role: 'owner' | 'member';
+          user_id: string | null;
+          role: 'owner' | 'member' | 'guest';
+          display_name: string | null;
+          added_by: string | null;
           created_at: string;
         };
         Insert: {
+          id?: string;
           trip_id: string;
-          user_id: string;
-          role?: 'owner' | 'member';
+          user_id?: string | null;
+          role?: 'owner' | 'member' | 'guest';
+          display_name?: string | null;
+          added_by?: string | null;
           created_at?: string;
         };
         Update: {
-          role?: 'owner' | 'member';
+          user_id?: string | null;
+          role?: 'owner' | 'member' | 'guest';
+          display_name?: string | null;
+          added_by?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -116,7 +125,7 @@ export type Database = {
           trip_id: string;
           title: string;
           notes: string | null;
-          assignee_id: string | null;
+          assignee_member_id: string | null;
           is_done: boolean;
           due_at: string | null;
           created_at: string;
@@ -126,7 +135,7 @@ export type Database = {
           trip_id: string;
           title: string;
           notes?: string | null;
-          assignee_id?: string | null;
+          assignee_member_id?: string | null;
           is_done?: boolean;
           due_at?: string | null;
           created_at?: string;
@@ -134,7 +143,7 @@ export type Database = {
         Update: {
           title?: string;
           notes?: string | null;
-          assignee_id?: string | null;
+          assignee_member_id?: string | null;
           is_done?: boolean;
           due_at?: string | null;
           created_at?: string;
@@ -173,7 +182,7 @@ export type Database = {
         Row: {
           id: string;
           trip_id: string;
-          payer_id: string;
+          payer_member_id: string;
           title: string;
           notes: string | null;
           amount: number;
@@ -184,7 +193,7 @@ export type Database = {
         Insert: {
           id?: string;
           trip_id: string;
-          payer_id: string;
+          payer_member_id: string;
           title: string;
           notes?: string | null;
           amount: number;
@@ -193,7 +202,7 @@ export type Database = {
           created_at?: string;
         };
         Update: {
-          payer_id?: string;
+          payer_member_id?: string;
           title?: string;
           notes?: string | null;
           amount?: number;
@@ -206,13 +215,13 @@ export type Database = {
       expense_participants: {
         Row: {
           expense_id: string;
-          user_id: string;
+          member_id: string;
           share_amount: number;
           created_at: string;
         };
         Insert: {
           expense_id: string;
-          user_id: string;
+          member_id: string;
           share_amount: number;
           created_at?: string;
         };

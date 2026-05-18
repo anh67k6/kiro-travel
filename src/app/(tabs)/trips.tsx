@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Screen } from '@/components/screen';
+import { AuthenticatedScreen } from '@/components/authenticated-screen';
 import { SectionCard } from '@/components/section-card';
 import { useSession } from '@/features/auth/session-provider';
 import { getTripsForUser } from '@/features/trips/api';
@@ -18,10 +18,10 @@ export default function TripsScreen() {
   });
 
   return (
-    <Screen
+    <AuthenticatedScreen
       title="Home"
       subtitle="Your shared trips live here now. Use the New button in the floating taskbar whenever you want to create another one."
-      variant="light"
+      taskbarActiveKey="home"
     >
       <SectionCard
         description="Open an existing trip to continue planning, gallery sharing, member management, or expense tracking."
@@ -53,7 +53,7 @@ export default function TripsScreen() {
           </View>
         )}
       </SectionCard>
-    </Screen>
+    </AuthenticatedScreen>
   );
 }
 
