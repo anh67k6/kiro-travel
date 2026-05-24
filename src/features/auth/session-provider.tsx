@@ -33,8 +33,6 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
     const supabase = getSupabase();
 
-    console.log("ABC")
-
     supabase.auth
       .getSession()
       .then(async ({ data, error }) => {
