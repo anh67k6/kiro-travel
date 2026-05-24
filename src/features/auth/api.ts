@@ -74,4 +74,8 @@ export async function ensureProfile(user: User) {
   if (error) {
     throw error;
   }
+
+  if (error) {
+    console.log("Aaascasc");
+  }
 }
